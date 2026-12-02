@@ -1,3 +1,15 @@
+# [1.27.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.26.0...v1.27.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **admin:** run event lookups off the event loop ([5b53ebb](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/5b53ebb6b9eb48ef22063e0faa180260bc3ea45b))
+
+
+### Features
+
+* **admin:** add event-reminders and event-notify commands ([2e12a05](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/2e12a05348e43d673a1f85cc855df0104b7629b1))
+
 # [1.26.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.25.1...v1.26.0) (2026-09-03)
 
 
