@@ -45,9 +45,13 @@ There are two ways to run the bot locally.
 
 **Dependencies in containers, app local** (preferred for testing and debugging, it allows
 breakpoints and fast restarts). The dependencies must be running first: start Azurite (the Azure
-Table emulator, port 10002), then run the bot from `src/`:
+Table emulator, port 10002), then run the bot from `src/`. Installing the Python packages and
+running the app locally must always happen inside the Python virtual environment (`.venv`), never
+with the global interpreter. `init-env` creates it; to create, activate, update or remove it
+manually, follow [`docs/PythonEnvironment.md`](docs/PythonEnvironment.md).
 
 ```bash
+.\.venv\Scripts\Activate.ps1          # 0. activate the virtual environment (Windows PowerShell; macOS/Linux: source .venv/bin/activate)
 docker compose up -d azurite          # 1. dependencies first: local Azure Table emulator (port 10002)
 cd src && python main.py              # 2. the bot (or the "Python: Discord Bot (debug)" launch in VS Code)
 ```
@@ -70,7 +74,7 @@ others are optional and each feature degrades to a logged warning when its varia
 
 ### Check
 
-There are no automated tests or linter yet. A change is validated by:
+There are no automated tests or linter yet. A change is validated by (with `.venv` active):
 
 ```bash
 python -m compileall src              # syntax check
