@@ -23,8 +23,8 @@ Setup guides are in [`docs/`](docs) and infrastructure notes in [`infra/README.m
 - Welcome flow when a member joins: optional public message, optional private admin notice, and a DM.
 - `/rules` and `/help` (the list is built from each command's `help=` and `extras=`).
 - Admin commands, DM-only and restricted to server administrators: `/info`, `/version`,
-  `/server-status`, `/add-role`, `/events`, `/event`, `/event-add-session-link`,
-  `/event-add-recording-link`.
+  `/server-status`, `/add-role`, `/events`, `/event`, `/event-reminders`,
+  `/event-notify`, `/event-add-session-link`, `/event-add-recording-link`.
 - Community events: every 3 hours fetch the future events from the website, create or replace the
   Discord scheduled event, and persist them; every 15 minutes post a reminder
   (1 week, 3 days, 1 day, 1 hour) once per reminder.
@@ -41,9 +41,21 @@ This is also what a new git worktree needs. Create the bot and token with
 
 ### Run
 
+There are two ways to run the bot locally.
+
+**Dependencies in containers, app local** (preferred for testing and debugging, it allows
+breakpoints and fast restarts). The dependencies must be running first: start Azurite (the Azure
+Table emulator, port 10002), then run the bot from `src/`:
+
 ```bash
-docker compose up -d azurite          # local Azure Table emulator (port 10002)
-cd src && python main.py              # run the bot (or the "Python: Discord Bot (debug)" launch in VS Code)
+docker compose up -d azurite          # 1. dependencies first: local Azure Table emulator (port 10002)
+cd src && python main.py              # 2. the bot (or the "Python: Discord Bot (debug)" launch in VS Code)
+```
+
+**Everything containerized**: one command builds and runs the dependencies and the bot, all in
+containers (closest to production, slower to iterate):
+
+```bash
 docker-compose up --build             # bot and Azurite, both in containers
 ```
 
