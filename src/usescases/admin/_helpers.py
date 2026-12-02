@@ -1,4 +1,5 @@
 import re
+import asyncio
 import logging
 from datetime import datetime, timezone
 from urllib.parse import urlparse
@@ -130,7 +131,8 @@ async def get_event_or_reply(ctx, bot, command_name, args):
         await ctx.author.send(f'❌ Event id inválido: `{event_key}`. Use apenas letras, números, "-" e "_".')
         return None
 
-    event = dao.get(event_key)
+    # the Azure Table client is synchronous: keep it off the event loop
+    event = await asyncio.to_thread(dao.get, event_key)
     if event is None:
         logger.warning(f'{log_prefix} Event "{event_key}" not found (requested by "{ctx.author.name}")')
         await ctx.author.send(f'❌ Evento não encontrado: `{event_key}`.')
