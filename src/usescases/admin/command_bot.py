@@ -5,6 +5,8 @@ from .event_session_link_command import EventSessionLinkCommandBot
 from .event_recording_link_command import EventRecordingLinkCommandBot
 from .server_status_command import ServerStatusCommandBot
 from .events_command import EventsCommandBot, EventDetailsCommandBot
+from .event_reminders_command import EventRemindersCommandBot
+from .event_notify_command import EventNotifyCommandBot
 
 
 async def setup(bot):
@@ -16,3 +18,5 @@ async def setup(bot):
     await bot.add_cog(ServerStatusCommandBot(bot))
     await bot.add_cog(EventsCommandBot(bot))
     await bot.add_cog(EventDetailsCommandBot(bot))
+    await bot.add_cog(EventRemindersCommandBot(bot))
+    await bot.add_cog(EventNotifyCommandBot(bot))

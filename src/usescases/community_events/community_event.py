@@ -113,6 +113,28 @@ class CommunityEvent:
             event_date = event_date.astimezone(now.tzinfo)
         return (event_date.date() - now.date()).days
 
+    def time_remaining(self, now: Optional[datetime] = None) -> str:
+        if now is None:
+            now = datetime.now(get_brazil_timezone())
+        event_date = self.start_datetime
+        if event_date.tzinfo is None:
+            event_date = event_date.replace(tzinfo=now.tzinfo)
+        else:
+            event_date = event_date.astimezone(now.tzinfo)
+
+        delta = event_date - now
+        days = delta.days
+        hours = delta.seconds // 3600
+
+        if days >= 7 and days % 7 == 0:
+            weeks = days // 7
+            return '1 semana' if weeks == 1 else f'{weeks} semanas'
+        if days >= 1:
+            return '1 dia' if days == 1 else f'{days} dias'
+        if days == 0 and hours >= 1:
+            return '1 hora' if hours == 1 else f'{hours} horas'
+        return 'menos de 1 hora'
+
     def reminder_time(self, now: Optional[datetime] = None) -> Optional[ReminderTime]:
         if now is None:
             now = datetime.now(get_brazil_timezone())

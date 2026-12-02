@@ -45,7 +45,7 @@ class EventMessageFormatter:
 
         return event_params
 
-    def format_to_message(self, event: CommunityEvent, now: datetime | None = None, reminder_time: ReminderTime | None = None) -> discord.Embed:
+    def format_to_message(self, event: CommunityEvent, now: datetime | None = None, reminder_time: ReminderTime | None = None, title: str | None = None) -> discord.Embed:
         brazil_tz = get_brazil_timezone()
         if now is None:
             now = datetime.now(brazil_tz)
@@ -54,7 +54,9 @@ class EventMessageFormatter:
         else:
             now = now.astimezone(brazil_tz)
         reminder_time = reminder_time or event.reminder_time(now)
-        if reminder_time == ReminderTime.A_WEEK:
+        if title:
+            reminder_title = title
+        elif reminder_time == ReminderTime.A_WEEK:
             days = event.days_until_event(now)
             reminder_title = "Evento em 1 semana!" if days == 7 else f"Evento em {days} dias!"
         else:
