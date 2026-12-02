@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime
 from discord.ext import commands
 import logging
@@ -31,7 +32,9 @@ class EventRemindersCommandBot(commands.Cog):
             return
 
         now = datetime.now(get_brazil_timezone()).replace(tzinfo=None)
-        events = sorted(dao.get_upcoming_events(now), key=lambda e: e.start_datetime)
+        # the Azure Table client is synchronous: keep it off the event loop
+        upcoming_events = await asyncio.to_thread(dao.get_upcoming_events, now)
+        events = sorted(upcoming_events, key=lambda e: e.start_datetime)
 
         if not events:
             await ctx.author.send('📭 Não há eventos futuros cadastrados.')
