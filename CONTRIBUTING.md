@@ -8,6 +8,7 @@ As a contributor, here are the guidelines we would like you to follow. This help
 - [ Commits and Pull Requests](#-commits-and-pull-requests)
   - [ Conventional Commits](#-conventional-commits)
     - [ Common types you can use (based on the Angular convention):](#-common-types-you-can-use-based-on-the-angular-convention)
+    - [ AI-generated commits](#-ai-generated-commits)
 - [ Coding Standards](#-coding-standards)
 - [ Tests](#-tests)
 
@@ -49,7 +50,7 @@ In general, the pattern mostly looks like this:
   │       │
   │       └─⫸ Commit Scope: *
   │
-  └─⫸ Commit Type: feat|fix|docs|style|refactor|perf|build|test|ci|chore|merge|revert
+  └─⫸ Commit Type: feat|fix|docs|style|refactor|perf|build|test|ci|chore|merge|revert|ai
 ```
 
 Real world examples can look like this:
@@ -75,8 +76,21 @@ feat(blog): add comment section
 - `test:` Adding missing tests or correcting existing tests
 - `ci:` Changes to our CI configuration files and scripts (example scopes: Travis, Circle, BrowserStack, SauceLabs)
 - `chore:` Other changes that don't modify src or test files
+- `ai:` Changes to AI tooling (skills, `AGENTS.md`, prompts, agent config). Use it instead of `feat`/`fix`, with the artifact as scope, e.g. `ai(git-commit): add AI work section`. It does not trigger a release
 - `merge:` Merge a branch into another branch
 - `revert:` Reverts a previous commit
+
+#### <a name="ai-generated-commits"></a> AI-generated commits
+
+Every commit an AI agent writes or co-writes, whatever its type, must end with a footer naming the tool and model. The `ai` type says *what* changed (AI tooling), the signature says *who* made it, so one does not replace the other:
+
+```
+fix(task_bot): skip events without a start date
+
+Assisted-by: Claude claude-sonnet-5-5
+```
+
+Use `Co-Authored-By: <Name> <email>` instead when the project or environment asks for it.
 
 
 ## <a name="coding-standards"></a> Coding Standards
