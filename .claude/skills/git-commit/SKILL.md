@@ -1,18 +1,20 @@
 ---
 name: git-commit
-description: "Create high-quality git commits that follow Conventional Commits and semantic-release best practices. Inspect the working tree, split changes into logical commits, stage precisely, and write well-formed conventional commit messages (type(scope): subject, body, footers). Use when the user asks to commit, craft a commit message, stage changes, split work into multiple commits, or wants messages that drive semantic-release version bumps."
+description: "Create high-quality git commits that follow the Conventional Commits specification. Inspect the working tree, split changes into logical commits, stage precisely, and write well-formed conventional commit messages (type(scope): subject, body, footers). Use when the user asks to commit, craft a commit message, stage changes, split work into multiple commits, mentions \"/commit\"."
+license: MIT
+allowed-tools: Bash
 ---
 
 # Git Commit
 
-Produce commits that are easy to review, safe to ship, and machine-readable by semantic-release. Every commit follows the Conventional Commits 1.0.0 specification so that CHANGELOG generation and SemVer version bumps happen automatically. This skill covers the full workflow: inspect, decide boundaries, stage precisely, review, then write the message and commit.
+Produce commits that are easy to review, safe to ship, and machine-readable. Every commit follows the Conventional Commits 1.0.0 specification, whose goal is to support Semantic Versioning: the type signals the kind of change, so tools (or people) can derive version bumps and changelogs from the history. This skill covers the full workflow: inspect, decide boundaries, stage precisely, review, then write the message and commit.
 
 ## When to Use
 
 - The user asks to commit changes or stage work.
 - The user asks you to craft or fix a commit message.
 - Changes need to be split into multiple logical commits.
-- The user wants messages that drive semantic-release (automatic version bumps / changelog).
+- The user wants messages that support Semantic Versioning (version bumps / changelog).
 
 ## When Not to Use
 
@@ -72,6 +74,7 @@ Rules:
 | `test`     | Adding or changing tests only                                       |
 | `ci`       | CI/CD configuration or script changes                               |
 | `chore`    | Maintenance that doesn't touch src or tests                         |
+| `ai`       | Changes to AI tooling: skills, agent instructions (AGENTS.md, CLAUDE.md), prompts, harness config |
 | `merge`    | Merging a branch into another branch                                |
 | `revert`   | Reverting a previous commit                                         |
 
@@ -93,25 +96,96 @@ BREAKING CHANGE: `extends` key is now used for extending other config files
 
 If `!` is used, the `BREAKING CHANGE:` footer MAY be omitted and the subject describes the break.
 
+## AI Work
+
+Two independent rules. A commit can trigger one, both, or neither.
+
+**1. AI signature: required on every commit an agent generates.** Whenever an agent writes or
+co-writes the commit (the code, the message, or both), whatever the type (`feat`, `fix`, `docs`,
+`ai`, ...), add a footer trailer naming the tool and model. This keeps the history honest about
+what was machine-made, and the `ai` type does not replace it.
+
+- Prefer `Assisted-by: <Tool> <model>`; it keeps human authorship intact.
+- Use `Co-Authored-By: <Name> <email>` when the user, project or environment asks for it, and
+  follow any attribution line the environment mandates.
+- Never omit it because the change is small or the type is not `ai`.
+
+**2. The `ai` type: only for changes to AI tooling.** Skills, AGENTS.md/CLAUDE.md, prompts and
+harness config shape how an agent behaves; they are not product features, so use `ai` instead of
+`feat`/`fix`. Use the scope for the artifact, e.g. `ai(git-commit): add AI work section`.
+
+```
+# Agent-generated product fix: real type, signature required
+fix(parser): handle empty input without throwing
+
+Assisted-by: Claude claude-sonnet-5-5
+
+# Human-written edit to a skill: `ai` type, no signature needed
+ai(git-commit): clarify scope examples
+
+# Agent-generated edit to a skill: both
+ai(git-commit): add AI work section
+
+Assisted-by: Claude claude-sonnet-5-5
+```
+
 ## Workflow
 
 1. **Inspect the working tree before staging.**
-   - `git status`
-   - `git diff` (unstaged); for large diffs use `git diff --stat` first.
+   - `git status` (or `git status --porcelain` for machine-readable output).
+   - Analyze the diff to decide type/scope: use the staged diff when files are already staged, otherwise the working-tree diff.
+     ```bash
+     # If files are staged, use the staged diff
+     git diff --staged
+
+     # If nothing staged, use the working tree diff
+     git diff
+     ```
+   - For large diffs use `git diff --stat` first.
 2. **Decide commit boundaries (split when needed).**
    - Split by: feature vs. refactor, backend vs. frontend, formatting vs. logic, tests vs. prod code, dependency bumps vs. behavior changes.
    - If unrelated changes are mixed in one file, plan to use patch staging.
 3. **Stage only what belongs in the next commit.**
-   - Prefer patch staging for mixed changes: `git add -p`.
+   ```bash
+   # Stage specific files
+   git add path/to/file1 path/to/file2
+
+   # Stage by pattern
+   git add "src/components/*"
+
+   # Patch staging for mixed changes
+   git add -p
+   ```
+   - **Never stage or commit secrets** (`.env`, `credentials.json`, private keys, tokens).
    - Unstage a hunk/file with `git restore --staged -p` or `git restore --staged <path>`.
 4. **Review what will actually be committed.**
    - `git diff --cached`.
    - Sanity checks: no secrets/tokens, no stray debug logging, no unrelated formatting churn.
 5. **Describe the staged change in 1–2 sentences** (what + why) before writing the message.
    - If you can't describe it cleanly, the commit is too big or mixed, return to step 2.
-6. **Write the commit message** following the format above.
-   - Choose the type deliberately (it controls semantic-release version bumps).
-   - Use an editor for multi-line messages: `git commit -v`.
+6. **Write and execute the commit** following the format above.
+   - Choose the type deliberately (it signals the kind of change and the SemVer impact).
+   - Single-line subject (human-written commit only):
+     ```bash
+     git commit -m "<type>(<scope>): <subject>"
+     ```
+   - Single-line subject by an agent: a second `-m` becomes a separate paragraph, so the AI
+     signature lands in the footer:
+     ```bash
+     git commit -m "<type>(<scope>): <subject>" -m "Assisted-by: <Tool> <model>"
+     ```
+   - Multi-line with body/footer, use a heredoc (or `git commit -v` in an editor). For agent
+     commits, put the AI signature in `<footer(s)>`:
+     ```bash
+     git commit -m "$(cat <<'EOF'
+     <type>(<scope>): <subject>
+
+     <body>
+
+     <footer(s)>
+     EOF
+     )"
+     ```
 7. **Run the smallest relevant verification** (fastest meaningful unit test, lint, or build).
 8. **Repeat** for the next commit until the working tree is clean.
 
@@ -160,7 +234,9 @@ build(deps): bump eslint from 8.57.0 to 9.0.0
 - [ ] Body (if any) is separated by a blank line, wrapped at 100 chars, explains _why_.
 - [ ] Breaking changes use `!` and/or an uppercase `BREAKING CHANGE:` footer.
 - [ ] `git diff --cached` contains only intended, logically-scoped changes (no secrets/debug/churn).
-- [ ] The chosen type produces the intended semantic-release version bump.
+- [ ] Every agent-generated commit carries an `Assisted-by:` (or required `Co-Authored-By:`) footer, whatever its type.
+- [ ] AI-tooling changes use `ai` instead of `feat`/`fix`.
+- [ ] The chosen type reflects the intended SemVer impact.
 
 ## Common Pitfalls
 
@@ -169,7 +245,17 @@ build(deps): bump eslint from 8.57.0 to 9.0.0
 | Mixed unrelated changes in one commit      | Split with `git add -p`; one logical change per commit     |
 | Subject capitalized or ends with a period  | Lowercase the first letter; drop the trailing period       |
 | Wrong type (e.g. `refactor` for a bug fix) | Match the type to intent; it controls the version bump     |
+| Skipping the AI signature on a non-`ai` commit | Sign every agent-generated commit; `ai` is about the subject, not the author |
+| Using `feat`/`fix` for skill or AGENTS.md edits | Use `ai`; reserve `feat`/`fix` for product behavior       |
 | Breaking change not flagged                | Add `!` and/or `BREAKING CHANGE:` footer so it bumps major |
 | `BREAKING CHANGE` written in lowercase     | The footer token MUST be uppercase                         |
 | Body used as an implementation diary       | Explain _why_, not a step-by-step of what changed          |
 | Committing secrets or debug logs           | Review `git diff --cached` before every commit             |
+
+## Git Safety Protocol
+
+- **NEVER** update git config.
+- **NEVER** run destructive commands (`--force`, `git reset --hard`) without an explicit request.
+- **NEVER** skip hooks (`--no-verify`) unless the user explicitly asks.
+- **NEVER** force-push to `main`/`master`.
+- If a commit fails due to hooks, fix the issue and create a **new** commit, don't amend published history.
