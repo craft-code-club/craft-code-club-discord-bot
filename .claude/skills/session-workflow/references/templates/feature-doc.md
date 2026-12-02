@@ -1,43 +1,73 @@
-# Template: implementation notes and ADRs
+# Template: feature and module documentation
 
 Not session files: kept up to date (update them in the task that changes the code), never deleted with the session. Write from
-the code: real routes, component and type names and defaults. Omit any section with nothing real to say. No introductions, restated headings, promotional
+the code: real routes, type names and defaults. Cover endpoints, contracts,
+errors per contract, configuration (secrets, env vars, feature flags with
+defaults and examples) and mermaid diagrams for flows. Omit any section with
+nothing real to say. No introductions, restated headings, promotional
 adjectives or generic bullets; every line must be actionable. Never write a
 real secret.
 
-## `docs/Implementation/NNNN.Name.md`
-
-Numbered, next free number, same naming as the existing files. Short and practical: what was added and how to reproduce it.
+## `docs/<capability>.md`
 
 ````markdown
-# Blog
+# Orders
 
-- `@nuxt/content`
+One or two sentences: what it does and who uses it.
 
-## Installation
+## Endpoints
 
-```bash
-npm install --save-dev @nuxt/content
-```
+| Method | Route | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/orders` | Bearer, role `customer` | Create an order |
+
+## `POST /orders`
+
+Request: `{ "customerId": "3f2c...", "lines": [{ "sku": "BK-001", "quantity": 2 }] }`
+Response `201`: `{ "id": "9a1b...", "total": 25.9, "status": "Pending" }`
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | `orders.empty` | `lines` is empty |
+| 409 | `orders.out_of_stock` | A line exceeds stock |
 
 ## Configuration
 
 | Name | Kind | Default | Example | Required |
 | --- | --- | --- | --- | --- |
-| `NUXT_PUBLIC_SITE_URL` | env var | none | `https://nelsonbn.com` | no |
+| `ConnectionStrings__Orders` | secret | none | `Host=db;...` | yes |
+| `ORDERS_MAX_LINES` | env var | `50` | `100` | no |
+| `ORDERS_ENABLE_RESERVATIONS` | feature flag | `false` | `true` | no |
 
 ## Flow
 
 ```mermaid
-flowchart LR
-    Markdown --> Content --> Page
+sequenceDiagram
+    Client->>API: POST /orders
+    API->>CreateOrderHandler: command
+    CreateOrderHandler->>OrderRepository: save
+    API-->>Client: 201
 ```
 
-## References
+## Modules
 
-- [Nuxt Content](https://content.nuxt.com/docs/getting-started/installation)
+Links to `docs/modules/<module>.md`.
 ````
 
-## `docs/ADRs/NNNN.Name.md`
+## `docs/modules/<module>.md`
 
-Only for a significant design decision. Same numbering and structure as the existing ADRs: title, date, Status, Context, Decision.
+````markdown
+# Stock reservation
+
+**Responsibility:** What it owns.
+**Depends on:** Ports and modules it uses.
+**Used by:** Callers.
+**Rules:** Invariants it enforces, with defaults (for example expiry `ORDERS_RESERVATION_MINUTES`, default `15`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Reserved
+    Reserved --> Confirmed: order paid
+    Reserved --> Expired: timeout
+```
+````
