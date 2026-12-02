@@ -82,6 +82,63 @@ async def send_chunked(user, text: str, limit: int = 2000):
         await user.send(chunk)
 
 
+async def get_dao_or_reply(ctx, bot, command_name, args=()):
+    """
+    Admin check and community events DAO loading for event admin commands.
+
+    Returns the DAO, or None if the command should be ignored or an error was already sent.
+    """
+    log_prefix = f'[BOT][COMMAND][{command_name.upper()}]'
+
+    logger.debug(f'{log_prefix} User "{ctx.author.name}" invoked command with args {args}')
+
+    if not is_server_admin(bot, ctx.author.id):
+        logger.warning(f'{log_prefix} User "{ctx.author.name}" is not a server admin. Ignoring')
+        return None
+
+    try:
+        from usescases.community_events.community_events_dao import community_events_dao
+    except Exception:
+        logger.exception(f'{log_prefix} Failed to initialize community events DAO')
+        await ctx.author.send('❌ Não foi possível conectar ao armazenamento de eventos. Verifica a configuração do Azure Storage.')
+        return None
+
+    return community_events_dao
+
+
+async def get_event_or_reply(ctx, bot, command_name, args):
+    """
+    Common boilerplate for `/<command> <eventId>` admin commands: admin check, argument
+    validation, DAO loading and event retrieval.
+
+    Returns the event, or None if the command should be ignored or an error was already sent.
+    """
+    log_prefix = f'[BOT][COMMAND][{command_name.upper()}]'
+
+    dao = await get_dao_or_reply(ctx, bot, command_name, args)
+    if dao is None:
+        return None
+
+    if len(args) != 1:
+        await ctx.author.send(f'❌ Uso incorreto. Sintaxe: `/{command_name} <eventId>`')
+        return None
+
+    event_key = args[0]
+
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', event_key):
+        logger.warning(f'{log_prefix} Invalid event key "{event_key}" provided by "{ctx.author.name}"')
+        await ctx.author.send(f'❌ Event id inválido: `{event_key}`. Use apenas letras, números, "-" e "_".')
+        return None
+
+    event = dao.get(event_key)
+    if event is None:
+        logger.warning(f'{log_prefix} Event "{event_key}" not found (requested by "{ctx.author.name}")')
+        await ctx.author.send(f'❌ Evento não encontrado: `{event_key}`.')
+        return None
+
+    return event
+
+
 async def parse_event_link_args(ctx, args, bot, command_name, link_label):
     """
     Handles the common boilerplate for event link commands: admin check, -f flag

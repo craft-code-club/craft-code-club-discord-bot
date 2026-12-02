@@ -1,8 +1,8 @@
-import os
 import logging
 from typing import Optional
 import discord
 from discord.ext import tasks, commands
+from usescases.community_events.channel import parse_channel_id, get_or_fetch_channel
 from usescases.community_events.community_events_dao import community_events_dao
 from usescases.community_events.community_event import CommunityEvent, ReminderTime
 from usescases.community_events.website_service import website_service
@@ -33,11 +33,7 @@ class CommunityEventsTaskBot(commands.Cog):
 
 
     def __parse_channel_id(self, env_var: str) -> int:
-        raw = os.environ.get(env_var, '').strip()
-        if raw and not raw.isdigit():
-            logger.warning(f'[BOT][TASK][COMMUNITY EVENTS] {env_var} must be a Discord channel ID (digits).')
-            return 0
-        return int(raw) if raw.isdigit() else 0
+        return parse_channel_id(env_var)
 
 
     def cog_unload(self):
@@ -205,10 +201,7 @@ class CommunityEventsTaskBot(commands.Cog):
 
 
     async def __get_or_fetch_channel(self, channel_id: int):
-        channel = self.bot.get_channel(channel_id)
-        if channel is None:
-            channel = await self.bot.fetch_channel(channel_id)
-        return channel
+        return await get_or_fetch_channel(self.bot, channel_id)
 
 
     async def __delete_discord_event(self, discord_event_id: str) -> None:

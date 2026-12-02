@@ -21,6 +21,7 @@ Commands use the `/` prefix (or a mention of the bot). Send `/help` to the bot t
 | `/info`, `/version`, `/server-status` | administrators | DM |
 | `/add-role` | administrators | DM |
 | `/events`, `/event <eventId>` | administrators | DM |
+| `/event-reminders [eventId]`, `/event-notify <eventId>` | administrators | DM |
 | `/event-add-session-link`, `/event-add-recording-link` | administrators | DM |
 
 ## Steps to create a Discord Bot
