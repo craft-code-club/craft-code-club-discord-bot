@@ -18,6 +18,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ci-${{ github.repository }}
+  cancel-in-progress: false
+
 
 env:
   PULUMI_STACK: ${{ vars.PULUMI_STACK || 'discord-bot' }}
