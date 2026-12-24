@@ -10,10 +10,9 @@ on:
 
 permissions: {}
 
-
 concurrency:
   group: ci-${{ github.repository }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 
 env:
