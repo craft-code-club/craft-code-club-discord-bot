@@ -14,12 +14,16 @@ on:
 
 permissions: {}
 
+# One group per workflow and ref. GitHub keeps only one pending run per group, so when
+# Release and Publish shared a group, a new Release could cancel a pending Publish.
+# Releases on main still run one at a time.
 concurrency:
-  group: ci-${{ github.repository }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 
 jobs:
+
   release-version:
     name: "Release new version"
     runs-on: 'ubuntu-latest'
@@ -31,11 +35,24 @@ jobs:
     - name: "Checkout"
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        ref: ${{ github.ref }} # A queued run starts from the current branch, not from the commit that triggered it
         fetch-depth: 0
         persist-credentials: false
 
+    # Semantic Release can fail after the release is already created, for example while commenting
+    # on the pull requests and issues of a large release (GitHub API returning no data).
+    # This remembers the latest release, to know afterwards whether a new one was created.
+    - name: "Last release before"
+      id: 'before'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        TAG="$(gh release view --json tagName --jq .tagName)" # Assigned first, so a failure of gh fails the step
+        echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
     - name: "Semantic Release"
       id: 'semantic-release'
+      continue-on-error: true # The next step decides if the failure matters
       uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e
       with:
         semantic_version: 24.2.7
@@ -45,6 +62,21 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GH_TOKEN }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    # Red only when no release was created. Otherwise the job stays green with a warning.
+    # Note: any failure after the release is created is reported this way, so read the warning.
+    - name: "Check release result"
+      if: steps.semantic-release.outcome == 'failure'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BEFORE: ${{ steps.before.outputs.tag }}
+      run: |
+        AFTER="$(gh release view --json tagName --jq .tagName)"
+        if [[ "$AFTER" == "$BEFORE" ]]; then
+          echo "::error::Semantic Release failed and no release was created"
+          exit 1
+        fi
+        echo "::warning::Release $AFTER was created, but a later step failed (check the PR/issue comments)"
 
     - name: "New version"
       run: |
