@@ -96,7 +96,7 @@ src/
   utils/                     # logger, message loader, timezones, image download, Discord log handler
 infra/                       # Pulumi program for Azure (Storage, Container Apps)
 docs/                        # setup guides (ADRs/ and Implementation/ are created on first use)
-Dockerfile  docker-compose.yml  requirements.txt  .releaserc
+Dockerfile  docker-compose.yml  requirements.txt  .releaserc.cjs
 ```
 
 The detailed layout of `src/usescases/` and where each kind of code goes is in the
@@ -147,7 +147,7 @@ Use the applicable skills under `.claude/skills/`:
 ## Commits and Releases
 
 Releases are automated with semantic-release on every push to `main`
-([`.releaserc`](.releaserc)), so commit messages drive the version and the changelog:
+([`.releaserc.cjs`](.releaserc.cjs)), so commit messages drive the version and the changelog:
 
 - Use Conventional Commits: `feat` (minor), `fix`, `refactor` and `perf` (patch),
   `docs`, `build` (dependency bumps), and `chore`, `style`, `test` and `ai` (no
