@@ -1,10 +1,24 @@
-{
+// Co-authors stay in the commit messages, but are removed from the release notes and CHANGELOG.
+// The parser treats every line after "BREAKING CHANGE:" as part of the note, trailers included.
+const removeCoAuthors = (context) => ({
+  ...context,
+  noteGroups: context.noteGroups.map((group) => ({
+    ...group,
+    notes: group.notes.map((note) => ({
+      ...note,
+      text: note.text.replace(/^co-authored-by:.*$/gim, "").trim()
+    }))
+  }))
+});
+
+module.exports = {
   "branches": ["main"],
 
   "plugins": [
     ["@semantic-release/commit-analyzer", {
       "preset": "angular",
       "releaseRules": [
+        { "breaking": true, "release": "major" },
         { "type": "refactor", "release": "patch" },
         { "type": "perf", "release": "patch" },
         { "type": "feat", "release": "minor" },
@@ -35,7 +49,8 @@
         "noteKeywords": ["BREAKING CHANGE", "BREAKING CHANGES"]
       },
       "writerOpts": {
-        "commitsSort": ["subject", "scope"]
+        "commitsSort": ["subject", "scope"],
+        "finalizeContext": removeCoAuthors
       }
     }],
     "@semantic-release/changelog",
@@ -47,4 +62,4 @@
       "message": "chore(release): ${nextRelease.version} [skip ci]"
     }]
   ]
-}
+};
