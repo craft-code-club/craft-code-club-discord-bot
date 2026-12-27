@@ -168,6 +168,12 @@ jobs:
       run: |
         echo "Deploying image: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.version }}"
 
+    # The runner keeps this setting for the whole job, including the cleanup of the Azure login,
+    # which otherwise warns that a newer Az version exists.
+    - name: 'Turn off the Az upgrade notice'
+      shell: pwsh
+      run: Update-AzConfig -CheckForUpgrade $false | Out-Null
+
     - name: 'Login to Azure'
       uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
       with:
@@ -283,12 +289,47 @@ jobs:
           } while ($true)
         azPSVersion: "latest"
 
+    # Two revisions running means two bots connected to Discord, both reacting to the same events.
+    - name: 'Wait for the previous revisions to stop'
+      uses: azure/powershell@f5b8adcfff1904872c7b98d4012d4914d74b1a82 # v3
+      with:
+        inlineScript: |
+          $maxAttempts = 30
+          $revisionSuffix = "${{ steps.tag.outputs.version }}".Replace(".", "-")
+
+          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            $revisions = @(Get-AzContainerAppRevision -ContainerAppName "${{ env.CONTAINER_APP_NAME }}" -ResourceGroupName "${{ env.RESOURCE_GROUP }}" -SubscriptionId "${{ secrets.AZURE_SUBSCRIPTION_ID }}")
+            $newRevision = $revisions | Where-Object { $_.Name -like "*-$revisionSuffix" } | Select-Object -First 1
+            # A deactivated revision can still have replicas while it shuts down.
+            $previous = @($revisions | Where-Object { $_.Name -ne $newRevision.Name -and ($_.Active -or $_.Replica -gt 0) })
+            $newIsRunning = $newRevision.Active -and $newRevision.HealthState -eq "Healthy" -and $newRevision.RunningState -in "Running", "RunningAtMaxScale"
+
+            if ($newIsRunning -and $previous.Count -eq 0) {
+              Write-Output "Only the new revision is running: $($newRevision.Name)"
+              exit 0
+            }
+
+            Write-Output "Attempt $attempt of $($maxAttempts): new revision running: $([bool]$newIsRunning); previous revisions still up: $($previous.Count)"
+            foreach ($revision in $previous) {
+              Write-Output "  $($revision.Name): active=$($revision.Active), running state=$($revision.RunningState), replicas=$($revision.Replica)"
+            }
+
+            if ($attempt -lt $maxAttempts) {
+              Start-Sleep -Seconds 10
+            }
+          }
+
+          $stillUp = ($previous | ForEach-Object { $_.Name }) -join ", "
+          Write-Error "The new revision is not the only one running after $maxAttempts attempts. New revision running: $([bool]$newIsRunning). Previous revisions still up: $($previous.Count) $stillUp"
+          exit 1
+        azPSVersion: "latest"
+
     - name: 'Verify deployment'
       run: |
         az containerapp revision list \
           --name ${{ env.CONTAINER_APP_NAME }} \
           --resource-group ${{ env.RESOURCE_GROUP }} \
-          --query "[].{name:name, active:properties.active, healthState:properties.healthState, createdTime:properties.createdTime}" \
+          --query "[].{name:name, active:properties.active, healthState:properties.healthState, runningState:properties.runningState, replicas:properties.replicas, createdTime:properties.createdTime}" \
           --output table
 
     - name: 'Azure logout'
