@@ -23,11 +23,13 @@ Setup guides are in [`docs/`](docs) and infrastructure notes in [`infra/README.m
 - Welcome flow when a member joins: optional public message, optional private admin notice, and a DM.
 - `/rules` and `/help` (the list is built from each command's `help=` and `extras=`).
 - Admin commands, DM-only and restricted to server administrators: `/info`, `/version`,
-  `/server-status`, `/add-role`, `/send-msg`, `/events`, `/event`, `/event-reminders`,
+  `/server-status`, `/add-role`, `/send-msg`, `/schedule-msg`, `/schedule-msg-list`, `/schedule-msg-details`,
+  `/schedule-msg-delete`, `/events`, `/event`, `/event-reminders`,
   `/event-notify`, `/event-add-session-link`, `/event-add-recording-link`.
 - Community events: every 3 hours fetch the future events from the website, create or replace the
   Discord scheduled event, and persist them; every 15 minutes post a reminder
   (1 week, 3 days, 1 day, 1 hour) once per reminder.
+- Scheduled messages: every minute post the due ones (stored with their files in Azure Table Storage).
 - Optional forwarding of WARNING and above logs to a Discord channel (`LOGS_CHANNEL_ID`).
 
 ## Commands
@@ -69,7 +71,7 @@ others are optional and each feature degrades to a logged warning when its varia
 `AZURE_STORAGE_CONNECTION_STRING` (use the Azurite connection string locally),
 `COMMUNITY_EVENTS_CHANNEL_ID`, `LOGS_CHANNEL_ID`, `SAY_HI_CHANNEL`, `WELCOME_MESSAGE_ENABLED`,
 `WELCOME_CHANNEL_ID`, `ADMIN_JOIN_NOTIFICATION_ENABLED`, `ADMIN_JOIN_NOTIFICATION_CHANNEL_ID`,
-`LOG_LEVEL`. Some code also reads `WELCOME_DELAY_SECONDS`, `ADD_ROLE_ALL_MAX_MEMBERS` and
+`LOG_LEVEL`, `SCHEDULE_MSG_MAX_DELAY_MINUTES`. Some code also reads `WELCOME_DELAY_SECONDS`, `ADD_ROLE_ALL_MAX_MEMBERS` and
 `STATUS_MAX_MEMBERS`, which are not in `.env.example` yet. Never commit `.env`.
 
 ### Check
@@ -95,7 +97,7 @@ load is only logged). Event features need Azurite running.
 src/
   main.py                    # entry point: .env, logging, start the bot
   services/discord_bot.py    # DiscordBot class, intents, extension auto-loading
-  usescases/                 # one folder per capability (admin, community_events, new_member, help, rules)
+  usescases/                 # one folder per capability (admin, community_events, scheduled_messages, new_member, help, rules)
   utils/                     # logger, message loader, timezones, image download, Discord log handler
 infra/                       # Pulumi program for Azure (Storage, Container Apps)
 docs/                        # setup guides (ADRs/ and Implementation/ are created on first use)
