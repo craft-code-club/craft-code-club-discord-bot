@@ -20,6 +20,7 @@ Commands use the `/` prefix (or a mention of the bot). Send `/help` to the bot t
 | `/rules` | everyone | server and DM |
 | `/info`, `/version`, `/server-status` | administrators | DM |
 | `/add-role` | administrators | DM |
+| `/bot-permissions-diagnostic [permission \| list \| list granted] [role \| #channel]` | administrators | DM |
 | `/send-msg <channel> <message>` | administrators | DM |
 | `/schedule-msg <yyyy-MM-dd HH:mm> <channel> <message>` (UTC) | administrators | DM |
 | `/schedule-msg-list`, `/schedule-msg-details <id>`, `/schedule-msg-delete <id>` | administrators | DM |
