@@ -23,13 +23,15 @@ Setup guides are in [`docs/`](docs) and infrastructure notes in [`infra/README.m
 - Welcome flow when a member joins: optional public message, optional private admin notice, and a DM.
 - `/rules` and `/help` (the list is built from each command's `help=` and `extras=`).
 - Admin commands, DM-only and restricted to server administrators: `/info`, `/version`,
-  `/server-status`, `/add-role`, `/bot-permissions-diagnostic`, `/send-msg`, `/schedule-msg`, `/schedule-msg-list`, `/schedule-msg-details`,
+  `/server-status`, `/add-role`, `/bot-permissions-diagnostic`, `/role-members`, `/send-msg`, `/schedule-msg`, `/schedule-msg-list`, `/schedule-msg-details`,
   `/schedule-msg-delete`, `/events`, `/event`, `/event-reminders`,
   `/event-notify`, `/event-add-session-link`, `/event-add-recording-link`.
 - Community events: every 3 hours fetch the future events from the website, create or replace the
   Discord scheduled event, and persist them; every 15 minutes post a reminder
   (1 week, 3 days, 1 day, 1 hour) once per reminder.
 - Scheduled messages: every minute post the due ones (stored with their files in Azure Table Storage).
+- Server report: every day at 22:00 UTC post to `LOGS_CHANNEL_ID` what needs attention (members
+  without a role), only when there is something.
 - Optional forwarding of WARNING and above logs to a Discord channel (`LOGS_CHANNEL_ID`).
 
 ## Commands
@@ -97,7 +99,7 @@ load is only logged). Event features need Azurite running.
 src/
   main.py                    # entry point: .env, logging, start the bot
   services/discord_bot.py    # DiscordBot class, intents, extension auto-loading
-  usescases/                 # one folder per capability (admin, community_events, scheduled_messages, new_member, help, rules)
+  usescases/                 # one folder per capability (admin, community_events, scheduled_messages, new_member, server_report, help, rules)
   utils/                     # logger, message loader, timezones, image download, Discord log handler
 infra/                       # Pulumi program for Azure (Storage, Container Apps)
 docs/                        # setup guides (ADRs/ and Implementation/ are created on first use)
