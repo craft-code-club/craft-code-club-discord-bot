@@ -1,3 +1,16 @@
+# [1.29.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.28.1...v1.29.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **logs:** add the discord error code to permission warnings ([cb0caa4](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/cb0caa4d46c0521e74a4653a30c4bec1371070dc))
+* **logs:** show the cause of an error in the log channel ([0826b2b](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/0826b2b855acdd9a4cc07cec56c3137452c9bde0))
+
+
+### Features
+
+* **admin:** add bot-permissions-diagnostic command ([9e94557](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/9e94557429128ff0644c7bc808ba5fdb4091fa0f))
+
 ## [1.28.1](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.28.0...v1.28.1) (2026-12-27)
 
 
