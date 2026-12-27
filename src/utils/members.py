@@ -36,7 +36,7 @@ def joined_at(member) -> str:
 def member_line(member) -> str:
     username = discord.utils.escape_markdown(member.name)
     name = discord.utils.escape_markdown(member.display_name)
-    return f'- {username} {NAME_SEPARATOR} {name} - {joined_at(member)}'
+    return f' {NAME_SEPARATOR} '.join((f'- {username}', name, joined_at(member)))
 
 
 def member_section(title: str, members: list) -> str:
