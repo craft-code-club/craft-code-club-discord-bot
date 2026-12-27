@@ -16,7 +16,7 @@ Setup guides are in [`docs/`](docs) and infrastructure notes in [`infra/README.m
 - `python-dotenv` for local configuration
 - Docker (`python:3.15-slim`), published to Docker Hub and deployed to Azure Container Apps
 - Pulumi (JavaScript) in `infra/` for the Azure resources
-- GitHub Actions: semantic-release, image publish and deploy, Docker build check, CodeQL, Pulumi
+- GitHub Actions: semantic-release, image publish and deploy, Docker build check, CodeQL, SonarCloud, Pulumi
 
 ### Features
 
