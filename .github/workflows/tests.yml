@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
   pull_request:
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, edited, synchronize]
     branches:
       - main
 
@@ -17,24 +17,85 @@ concurrency:
   cancel-in-progress: true
 
 
+env:
+  PYTHON_VERSION: '3.15' # Same version as the Dockerfile
+  COVERAGE_REPORT_DIRECTORY: 'CodeCoverageReports'
+
+
 jobs:
-  pytest:
-    name: "Pytest"
+
+  test-project:
+    name: "Test project"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    # Same Python version as the Dockerfile
-    container: python:3.15-slim
+      issues: read
+      checks: write
+      pull-requests: write
 
     steps:
     - name: "Checkout"
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+    - name: "Setup Python"
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
-        persist-credentials: false
+        python-version: ${{ env.PYTHON_VERSION }}
 
     - name: "Install dependencies"
-      run: pip install -r requirements-dev.txt
+      run: 'pip install --only-binary :all: -r requirements-dev.txt'
 
     - name: "Run tests"
-      run: python -m pytest
+      run: python -m pytest --cov=src --cov-report=xml:Cobertura.xml --junitxml=${{ env.COVERAGE_REPORT_DIRECTORY }}/test-results.xml
+
+    - name: "Upload Combined Coverage"
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: 'Coverage'
+        path: ${{ github.workspace }}/Cobertura.xml
+        if-no-files-found: error
+
+    - name: "Publish code coverage report"
+      uses: irongut/CodeCoverageSummary@51cc3a756ddcd398d447c044c02cb6aa83fdae95
+      with:
+        filename: "Cobertura.xml"
+        badge: true
+        fail_below_min: false # just informative for now
+        format: markdown
+        hide_branch_rate: false
+        hide_complexity: false
+        indicators: true
+        output: both
+        thresholds: "10 30"
+
+    - name: "Add Coverage in PR Comment"
+      uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c
+      if: github.event_name == 'pull_request'
+      with:
+        header: coverage-report
+        hide_and_recreate: true
+        hide_classify: "OUTDATED"
+        path: code-coverage-results.md
+
+    - name: "Upload Test Results"
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: 'TestResults'
+        path: ${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/**/*
+        if-no-files-found: error
+
+    - name: "Publish Test Results"
+      uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525
+      if: always()
+      with:
+        name: "Test Results"
+        path: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/**/*.xml"
+        reporter: java-junit
+
+    - name: "Publish Test Summary"
+      uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f
+      if: always()
+      with:
+        check_name: "Test Summary"
+        files: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/**/*.xml"
