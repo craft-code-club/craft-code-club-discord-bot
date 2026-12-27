@@ -11,8 +11,9 @@ import pytest
 from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
 from discord.ext.commands.view import StringView
 
-from usescases.scheduled_messages import command_bot, scheduled_message, scheduled_messages_dao, task_bot
+from usescases.scheduled_messages import command_bot, scheduled_messages_dao, task_bot
 from usescases.scheduled_messages.scheduled_message import SENDING, ScheduledFile, ScheduledMessage
+from utils import timezones
 
 
 class Entity(dict):
@@ -349,7 +350,7 @@ def test_shows_the_send_time_in_each_timezone(dao, monkeypatch, cog_class, comma
     # Fixed offsets: the result must not depend on the timezone data of the machine running the tests.
     for name, hours in (('portugal', 1), ('brazil', -3), ('canada', -7)):
         zone = timezone(timedelta(hours=hours))
-        monkeypatch.setattr(scheduled_message, f'get_{name}_timezone', lambda zone=zone: zone)
+        monkeypatch.setattr(timezones, f'get_{name}_timezone', lambda zone=zone: zone)
     message = add(dao, minutes=60)
     message.send_at = datetime(2999, 1, 2, 1, 30, tzinfo=timezone.utc)
     stored = dao.get(message.id)
