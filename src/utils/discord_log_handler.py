@@ -11,6 +11,7 @@ DISCORD_MESSAGE_LIMIT = 2000
 # Reserve room for the surrounding code block markers ("```\n" ... "\n```").
 CODE_BLOCK_OVERHEAD = 8
 MAX_CONTENT_LENGTH = DISCORD_MESSAGE_LIMIT - CODE_BLOCK_OVERHEAD
+MAX_ERROR_SUMMARY_LENGTH = 500
 
 
 class DiscordLogHandler(logging.Handler):
@@ -57,6 +58,12 @@ class DiscordLogHandler(logging.Handler):
             record.levelname = logging.getLevelName(record.levelno)
             try:
                 message = self.format(record)
+                # A long traceback is cut at the end, which is where the error (and its Discord code) is:
+                # repeat it first so it always reaches the channel.
+                if record.exc_info and record.exc_info[1] is not None:
+                    error = record.exc_info[1]
+                    summary = f'{type(error).__name__}: {error}'[:MAX_ERROR_SUMMARY_LENGTH]
+                    message = f'{summary}\n{message}'
             finally:
                 record.levelname = original_levelname
             message = message.replace("```", "`\u200b``")
