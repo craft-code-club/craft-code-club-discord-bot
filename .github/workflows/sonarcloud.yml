@@ -26,8 +26,9 @@ env:
   SONAR_ORGANIZATION: 'craft-code-club'
   SONAR_PROJECT_KEY: 'craft-code-club_craft-code-club-discord-bot'
   SONAR_SOURCES: '.' # The whole repository
+  SONAR_EXCLUSIONS: 'media/**' # Screenshots: binary files that cause encoding warnings
   SONAR_SOURCE_ENCODING: 'UTF-8'
-  SONAR_PYTHON_VERSION: '3.14' # Newest version SonarCloud lists as supported (the bot runs on 3.15)
+  SONAR_PYTHON_VERSION: '3.15' # Same version as the Dockerfile
 
 
 jobs:
@@ -62,5 +63,6 @@ jobs:
           -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
           -Dsonar.sources=${{ env.SONAR_SOURCES }}
+          -Dsonar.exclusions=${{ env.SONAR_EXCLUSIONS }}
           -Dsonar.sourceEncoding=${{ env.SONAR_SOURCE_ENCODING }}
           -Dsonar.python.version=${{ env.SONAR_PYTHON_VERSION }}
