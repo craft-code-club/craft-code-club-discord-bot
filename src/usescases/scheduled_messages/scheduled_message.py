@@ -73,7 +73,7 @@ def parse_schedule(text: str):
     """
     Splits `<yyyy-MM-dd HH:mm> <rest>` into (send_at in UTC, rest), or None when the format is wrong.
     """
-    match = re.fullmatch(r'(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s+(.+)', text, re.DOTALL)
+    match = re.fullmatch(r'(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s+(\S.*)', text, re.DOTALL)
     if not match:
         return None
 
