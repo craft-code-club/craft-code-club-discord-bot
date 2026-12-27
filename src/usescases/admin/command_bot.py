@@ -9,6 +9,7 @@ from .event_reminders_command import EventRemindersCommandBot
 from .event_notify_command import EventNotifyCommandBot
 from .send_message_command import SendMessageCommandBot
 from .bot_permissions_command import BotPermissionsCommandBot
+from .role_members_command import RoleMembersCommandBot
 
 
 async def setup(bot):
@@ -24,3 +25,4 @@ async def setup(bot):
     await bot.add_cog(EventNotifyCommandBot(bot))
     await bot.add_cog(SendMessageCommandBot(bot))
     await bot.add_cog(BotPermissionsCommandBot(bot))
+    await bot.add_cog(RoleMembersCommandBot(bot))
