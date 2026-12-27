@@ -1,3 +1,10 @@
+# [1.30.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.29.0...v1.30.0) (2026-12-27)
+
+
+### Features
+
+* **admin:** add role-members command and daily server report ([85ba7f2](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/85ba7f2d75b410bfa25ca5e5436f29ed94213f08))
+
 # [1.29.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.28.1...v1.29.0) (2026-12-27)
 
 
