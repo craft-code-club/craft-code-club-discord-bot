@@ -34,7 +34,7 @@ ADMIN = Role('Admin', 2)
 
 
 JOINED = datetime(2026, 3, 14, 18, 5, 9, tzinfo=timezone.utc)
-WHEN = ' - joined 🌐 UTC 2026-03-14 18:05:09 · 🇵🇹 PT 2026-03-14 19:05:09 · 🇧🇷 BR 2026-03-14 15:05:09 · 🇨🇦 CA 2026-03-14 11:05:09'
+WHEN = ' ➜ joined 🌐 UTC 2026-03-14 18:05:09 · 🇵🇹 PT 2026-03-14 19:05:09 · 🇧🇷 BR 2026-03-14 15:05:09 · 🇨🇦 CA 2026-03-14 11:05:09'
 
 
 @pytest.fixture(autouse=True)
@@ -207,7 +207,7 @@ def test_report_runs_daily_at_22_utc(monkeypatch):
 
 
 def test_a_member_without_join_date():
-    assert reply('{no-role}', make_guild([person('x', joined=None)])).endswith('- x ➜ x - data desconhecida')
+    assert reply('{no-role}', make_guild([person('x', joined=None)])).endswith('- x ➜ x ➜ data desconhecida')
 
 
 @pytest.mark.real_timezones
