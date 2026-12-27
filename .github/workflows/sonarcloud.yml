@@ -53,12 +53,22 @@ jobs:
         fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
         persist-credentials: false
 
+    - name: "Setup Python"
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ env.SONAR_PYTHON_VERSION }}
+
+    - name: "Install dependencies"
+      run: 'pip install --require-hashes --only-binary :all: -r requirements-dev.lock'
+
+    - name: "Run tests with coverage"
+      run: python -m pytest --cov=src --cov-report=xml:Cobertura.xml
+
     - name: "SonarCloud Scan"
       uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
       env:
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       with:
-        # Coverage is not reported yet: it needs sonar.python.coverage.reportPaths.
         args: >
           -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
@@ -67,3 +77,4 @@ jobs:
           -Dsonar.tests=${{ env.SONAR_TESTS }}
           -Dsonar.sourceEncoding=${{ env.SONAR_SOURCE_ENCODING }}
           -Dsonar.python.version=${{ env.SONAR_PYTHON_VERSION }}
+          -Dsonar.python.coverage.reportPaths=Cobertura.xml
