@@ -2,7 +2,8 @@
 Tests of `/role-members` and of the daily server report with fake Discord objects.
 """
 import asyncio
-from datetime import time, timezone
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
@@ -11,6 +12,8 @@ from discord.ext import tasks
 
 from usescases.admin.role_members_command import RoleMembersCommandBot
 from usescases.server_report.task_bot import ServerReportTaskBot
+from utils import timezones
+from utils.members import joined_at
 
 
 class Role:
@@ -30,8 +33,22 @@ MEMBER = Role('member', 1)
 ADMIN = Role('Admin', 2)
 
 
-def person(name, roles=(), nickname=None, bot=False):
-    member = MagicMock(bot=bot, roles=[EVERYONE, *roles], display_name=nickname or name)
+JOINED = datetime(2026, 3, 14, 18, 5, 9, tzinfo=timezone.utc)
+WHEN = ' - joined 🌐 UTC 2026-03-14 18:05:09 · 🇵🇹 PT 2026-03-14 19:05:09 · 🇧🇷 BR 2026-03-14 15:05:09 · 🇨🇦 CA 2026-03-14 11:05:09'
+
+
+@pytest.fixture(autouse=True)
+def fixed_offsets(request, monkeypatch):
+    """The result must not depend on the timezone data of the machine running the tests."""
+    if 'real_timezones' in request.keywords:
+        return
+    for name, hours in (('portugal', 1), ('brazil', -3), ('canada', -7)):
+        zone = timezone(timedelta(hours=hours))
+        monkeypatch.setattr(timezones, f'get_{name}_timezone', lambda zone=zone: zone)
+
+
+def person(name, roles=(), nickname=None, bot=False, joined=JOINED):
+    member = MagicMock(bot=bot, roles=[EVERYONE, *roles], display_name=nickname or name, joined_at=joined)
     member.name = name
     return member
 
@@ -68,9 +85,9 @@ def reply(text, guild=None):
 def test_without_argument_lists_every_role_and_those_without_one():
     assert reply('') == '\n'.join([
         '# Utilizadores por role: guild', '',
-        '## Admin (1)', '- rsutil ➜ Rui', '',
-        '## member (2)', '- ana\\_s ➜ Ana', '- rsutil ➜ Rui', '',
-        '## Sem role (1)', '- marcos.carraro ➜ Marcos',
+        '## Admin (1)', '- rsutil ➜ Rui' + WHEN, '',
+        '## member (2)', '- ana\\_s ➜ Ana' + WHEN, '- rsutil ➜ Rui' + WHEN, '',
+        '## Sem role (1)', '- marcos.carraro ➜ Marcos' + WHEN,
     ])
 
 
@@ -104,7 +121,7 @@ def test_a_role_named_with_digits_is_found_by_name():
 def test_no_role_argument():
     answer = reply('{no-role}')
 
-    assert answer.endswith('## Sem role (1)\n- marcos.carraro ➜ Marcos')
+    assert answer.endswith('## Sem role (1)\n- marcos.carraro ➜ Marcos' + WHEN)
     assert 'member' not in answer
 
 
@@ -163,7 +180,7 @@ def test_report_lists_the_members_without_role(monkeypatch):
     send = run_report(monkeypatch, people())
 
     assert send.await_args.args[0] == (
-        '# ⚠️ Relatório do servidor: guild\n\n## Sem role (1)\n- marcos.carraro ➜ Marcos')
+        '# ⚠️ Relatório do servidor: guild\n\n## Sem role (1)\n- marcos.carraro ➜ Marcos' + WHEN)
 
 
 def test_a_long_report_shows_the_total_and_attaches_everyone(monkeypatch):
@@ -187,3 +204,21 @@ def test_report_runs_daily_at_22_utc(monkeypatch):
 
     assert cog.report.time == [time(22, tzinfo=timezone.utc)]
     assert not cog.report.is_running()
+
+
+def test_a_member_without_join_date():
+    assert reply('{no-role}', make_guild([person('x', joined=None)])).endswith('- x ➜ x - data desconhecida')
+
+
+@pytest.mark.real_timezones
+def test_join_dates_follow_daylight_saving_time():
+    try:
+        ZoneInfo('Europe/Lisbon')
+    except ZoneInfoNotFoundError:
+        pytest.skip('no timezone data on this machine')
+
+    summer = joined_at(person('x', joined=datetime(2026, 7, 1, 12, tzinfo=timezone.utc)))
+    winter = joined_at(person('x', joined=datetime(2026, 1, 1, 12, tzinfo=timezone.utc)))
+
+    assert '🇵🇹 PT 2026-07-01 13:00:00' in summer
+    assert '🇵🇹 PT 2026-01-01 12:00:00' in winter

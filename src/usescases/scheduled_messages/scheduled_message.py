@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import math
 import re
 
-from utils.timezones import get_brazil_timezone, get_canada_timezone, get_portugal_timezone
+from utils.timezones import in_community_timezones
 
 PENDING = 'pending'
 SENDING = 'sending'
@@ -49,13 +49,7 @@ class ScheduledMessage:
         return f'{self.send_at.strftime(DATE_FORMAT)} UTC'
 
     def send_at_by_timezone(self) -> list[str]:
-        zones = (
-            ('🌐 UTC', timezone.utc),
-            ('🇵🇹 PT', get_portugal_timezone()),
-            ('🇧🇷 BR', get_brazil_timezone()),
-            ('🇨🇦 CA', get_canada_timezone()),
-        )
-        return [f'{label}: {self.send_at.astimezone(zone).strftime(DATE_FORMAT)}' for label, zone in zones]
+        return [f'{label}: {local.strftime(DATE_FORMAT)}' for label, local in in_community_timezones(self.send_at)]
 
     def time_remaining(self, now: datetime) -> str:
         seconds = (self.send_at - now).total_seconds()

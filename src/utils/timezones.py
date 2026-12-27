@@ -1,4 +1,4 @@
-from datetime import timedelta, timezone, tzinfo
+from datetime import datetime, timedelta, timezone, tzinfo
 from functools import lru_cache
 from typing import cast
 
@@ -32,3 +32,13 @@ def get_canada_timezone() -> tzinfo:
 
 def get_portugal_timezone() -> tzinfo:
     return get_timezone(PORTUGAL_TIMEZONE_NAME, PORTUGAL_TIMEZONE_FALLBACK)
+
+def in_community_timezones(moment: datetime) -> list[tuple[str, datetime]]:
+    """An aware moment as seen in UTC and in the countries of the community, with a label for each."""
+    zones = (
+        ('🌐 UTC', timezone.utc),
+        ('🇵🇹 PT', get_portugal_timezone()),
+        ('🇧🇷 BR', get_brazil_timezone()),
+        ('🇨🇦 CA', get_canada_timezone()),
+    )
+    return [(label, moment.astimezone(zone)) for label, zone in zones]
