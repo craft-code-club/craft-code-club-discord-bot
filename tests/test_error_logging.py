@@ -10,6 +10,9 @@ import discord
 from discord.ext import commands
 
 from services.discord_bot import DiscordBot
+from usescases.admin.server_status_command import ServerStatusCommandBot
+from usescases.help.command_bot import HelpCommandBot
+from usescases.new_member.event_bot import NewMemberEventBot
 from utils.discord_log_handler import DiscordLogHandler
 
 
@@ -56,3 +59,37 @@ def test_an_unhandled_command_error_logs_the_command_user_and_code(caplog):
     assert 'Command "add-role" invoked by "ana" failed' in record.getMessage()
     assert 'error code: 50013' in record.getMessage()
     assert isinstance(record.exc_info[1], discord.Forbidden)
+
+
+def test_server_status_logs_the_code_when_members_cannot_be_fetched(caplog):
+    async def fetch_members(limit):
+        raise missing_permissions()
+        yield
+
+    guild = MagicMock(member_count=1, fetch_members=fetch_members)
+
+    status, _ = asyncio.run(ServerStatusCommandBot(MagicMock())._build_guild_status(guild))
+
+    assert 'sem permissão' in status
+    assert 'code 50013: Missing Permissions' in caplog.text
+
+
+def test_help_logs_the_code_when_the_dm_is_refused(caplog):
+    cog = HelpCommandBot(MagicMock(guilds=[], commands=[]))
+    context = MagicMock(guild=None)
+    context.author.send = AsyncMock(side_effect=missing_permissions())
+
+    asyncio.run(cog.help.callback(cog, context))
+
+    assert 'code 50013: Missing Permissions' in caplog.text
+
+
+def test_welcome_logs_the_code_when_the_dm_is_refused(caplog):
+    cog = NewMemberEventBot(MagicMock())
+    member = MagicMock()
+    member.name = 'ana'
+    member.send = AsyncMock(side_effect=missing_permissions())
+
+    asyncio.run(cog._NewMemberEventBot__send_dm_welcome(member))
+
+    assert 'code 50013: Missing Permissions' in caplog.text
