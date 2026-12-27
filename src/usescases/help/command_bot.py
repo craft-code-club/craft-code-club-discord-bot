@@ -42,8 +42,8 @@ class HelpCommandBot(commands.Cog):
         try:
             await ctx.author.send(embed=embed)
             logger.info(f'[BOT][COMMAND][HELP] Sent help to user "{ctx.author.name}" (admin={is_admin})')
-        except discord.errors.Forbidden:
-            logger.warning(f'[BOT][COMMAND][HELP] User "{ctx.author.name}" has DMs disabled')
+        except discord.errors.Forbidden as ex:
+            logger.warning(f'[BOT][COMMAND][HELP] User "{ctx.author.name}" has DMs disabled (code {ex.code}: {ex.text})')
 
         if ctx.guild is not None:
             try:

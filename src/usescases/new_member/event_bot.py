@@ -159,5 +159,5 @@ class NewMemberEventBot(commands.Cog):
                 member.name
             )
             await member.send(dm_message)
-        except discord.errors.Forbidden:  # If the user has DMs disabled
-            logger.warning(f'[BOT][EVENT][NEW MEMBER]: The user "{member.name}" has DMs disabled')
+        except discord.errors.Forbidden as ex:  # If the user has DMs disabled
+            logger.warning(f'[BOT][EVENT][NEW MEMBER]: The user "{member.name}" has DMs disabled (code {ex.code}: {ex.text})')
