@@ -7,7 +7,7 @@ A Discord bot for the Craft & Code Club community with automated features and in
 - **Welcome Messages**: Greets new members with a direct message, and optionally with a public message and a private admin notice
 - **Rules and Help**: `/rules` sends the server rules and `/help` lists the commands available to the user
 - **Community Events**: Keeps Discord scheduled events in sync with the events published on [craftcodeclub.io](https://craftcodeclub.io) and posts reminders (1 week, 3 days, 1 day and 1 hour before)
-- **Admin Commands**: DM-only commands for server administrators (bot info and version, server status, add roles, list events, add session and recording links)
+- **Admin Commands**: DM-only commands for server administrators (bot info and version, server status, add roles, send messages to channels, list events, add session and recording links)
 - **Channel Logs**: Optionally forwards warnings and errors to a Discord channel
 
 ## Commands
@@ -20,6 +20,7 @@ Commands use the `/` prefix (or a mention of the bot). Send `/help` to the bot t
 | `/rules` | everyone | server and DM |
 | `/info`, `/version`, `/server-status` | administrators | DM |
 | `/add-role` | administrators | DM |
+| `/send-msg <channel> <message>` | administrators | DM |
 | `/events`, `/event <eventId>` | administrators | DM |
 | `/event-reminders [eventId]`, `/event-notify <eventId>` | administrators | DM |
 | `/event-add-session-link`, `/event-add-recording-link` | administrators | DM |

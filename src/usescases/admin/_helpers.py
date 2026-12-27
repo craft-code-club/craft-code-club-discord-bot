@@ -25,6 +25,28 @@ def find_role(guild, role_name):
     return discord.utils.find(lambda r: r.name.lower() == role_name.lower(), guild.roles)
 
 
+def find_channels(guilds, reference):
+    """
+    Channels of `guilds` that can receive messages and match `reference`:
+    a channel id, a `<#id>` mention or `#name`.
+    """
+    match = re.fullmatch(r'<#(\d+)>', reference) or re.fullmatch(r'(\d+)', reference)
+    if match:
+        channels = (guild.get_channel_or_thread(int(match.group(1))) for guild in guilds)
+        return [c for c in channels if isinstance(c, discord.abc.Messageable)]
+
+    if not reference.startswith('#'):
+        return []
+
+    name = reference[1:].lower()
+    return [
+        channel
+        for guild in guilds
+        for channel in [*guild.text_channels, *guild.voice_channels, *guild.stage_channels, *guild.threads]
+        if channel.name.lower() == name
+    ]
+
+
 def find_members(guild, user):
     if user.lower() == '@all':
         return list(guild.members)

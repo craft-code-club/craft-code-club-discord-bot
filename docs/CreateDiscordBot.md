@@ -60,12 +60,13 @@
 * `Create Events`;
 
 * `Send Messages`;
+* `Mention Everyone`;
 
 * `Manage Messages`;
 
 * `Embed Links`;
 * `Attach Files`;
 
--> Permissions Integer: `17601044473872`
+-> Permissions Integer: `17601044604944`
 
 > https://discord.com/oauth2/authorize?client_id=<client_id>&permissions=<permissions_integer>&integration_type=0&scope=bot
