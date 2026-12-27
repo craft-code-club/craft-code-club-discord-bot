@@ -74,10 +74,13 @@ others are optional and each feature degrades to a logged warning when its varia
 
 ### Check
 
-There are no automated tests or linter yet. A change is validated by (with `.venv` active):
+There is no linter, and tests (`tests/`, run by the Tests workflow) cover only part of the bot. A change
+is validated by (with `.venv` active):
 
 ```bash
 python -m compileall src              # syntax check
+pip install -r requirements-dev.txt   # once: pytest
+python -m pytest                      # what the Tests workflow runs on every PR
 docker build .                        # what the Docker Build Test workflow runs on every PR
 ```
 
