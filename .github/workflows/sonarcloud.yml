@@ -26,7 +26,8 @@ env:
   SONAR_ORGANIZATION: 'craft-code-club'
   SONAR_PROJECT_KEY: 'craft-code-club_craft-code-club-discord-bot'
   SONAR_SOURCES: '.' # The whole repository
-  SONAR_EXCLUSIONS: 'media/**' # Screenshots: binary files that cause encoding warnings
+  SONAR_EXCLUSIONS: 'media/**,tests/**' # Screenshots cause encoding warnings; tests are set below
+  SONAR_TESTS: 'tests'
   SONAR_SOURCE_ENCODING: 'UTF-8'
   SONAR_PYTHON_VERSION: '3.15' # Same version as the Dockerfile
 
@@ -57,12 +58,12 @@ jobs:
       env:
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       with:
-        # There are no tests yet: when they exist, add sonar.tests, sonar.exclusions
-        # and sonar.python.coverage.reportPaths.
+        # Coverage is not reported yet: it needs sonar.python.coverage.reportPaths.
         args: >
           -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
           -Dsonar.sources=${{ env.SONAR_SOURCES }}
           -Dsonar.exclusions=${{ env.SONAR_EXCLUSIONS }}
+          -Dsonar.tests=${{ env.SONAR_TESTS }}
           -Dsonar.sourceEncoding=${{ env.SONAR_SOURCE_ENCODING }}
           -Dsonar.python.version=${{ env.SONAR_PYTHON_VERSION }}
