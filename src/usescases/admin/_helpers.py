@@ -25,28 +25,6 @@ def find_role(guild, role_name):
     return discord.utils.find(lambda r: r.name.lower() == role_name.lower(), guild.roles)
 
 
-def find_channels(guilds, reference):
-    """
-    Channels of `guilds` that can receive messages and match `reference`:
-    a channel id, a `<#id>` mention or `#name`.
-    """
-    match = re.fullmatch(r'<#(\d+)>', reference) or re.fullmatch(r'(\d+)', reference)
-    if match:
-        channels = (guild.get_channel_or_thread(int(match.group(1))) for guild in guilds)
-        return [c for c in channels if isinstance(c, discord.abc.Messageable)]
-
-    if not reference.startswith('#'):
-        return []
-
-    name = reference[1:].lower()
-    return [
-        channel
-        for guild in guilds
-        for channel in [*guild.text_channels, *guild.voice_channels, *guild.stage_channels, *guild.threads]
-        if channel.name.lower() == name
-    ]
-
-
 def find_members(guild, user):
     if user.lower() == '@all':
         return list(guild.members)
@@ -83,6 +61,7 @@ def is_valid_url(url: str) -> bool:
 
 
 async def send_chunked(user, text: str, limit: int = 2000):
+    no_mentions = discord.AllowedMentions.none()
     lines = text.split('\n')
     chunk = ''
     for line in lines:
@@ -90,19 +69,19 @@ async def send_chunked(user, text: str, limit: int = 2000):
         while len(line) > limit:
             slice_, line = line[:limit], line[limit:]
             if chunk:
-                await user.send(chunk)
+                await user.send(chunk, allowed_mentions=no_mentions)
                 chunk = ''
-            await user.send(slice_)
+            await user.send(slice_, allowed_mentions=no_mentions)
 
         candidate = chunk + '\n' + line if chunk else line
         if len(candidate) > limit:
             if chunk:
-                await user.send(chunk)
+                await user.send(chunk, allowed_mentions=no_mentions)
             chunk = line
         else:
             chunk = candidate
     if chunk:
-        await user.send(chunk)
+        await user.send(chunk, allowed_mentions=no_mentions)
 
 
 async def get_dao_or_reply(ctx, bot, command_name, args=()):
