@@ -1,3 +1,10 @@
+# [1.31.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.30.0...v1.31.0) (2026-12-27)
+
+
+### Features
+
+* **scheduled-messages:** add schedule-msg-test command ([d6a74ef](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/d6a74efd9c7bbfbbd0dd1f4521e20422905f9435))
+
 # [1.30.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.29.0...v1.30.0) (2026-12-27)
 
 
