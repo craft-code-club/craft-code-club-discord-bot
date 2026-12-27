@@ -374,3 +374,111 @@ def test_time_remaining(left, expected):
     message = ScheduledMessage('a', now + left, 1, 10, 5, 'ana', 'x')
 
     assert message.time_remaining(now) == expected
+
+
+def add_test_channel(bot):
+    other = make_channel(11, bot.channel.guild)
+    other.name = 'testes'
+    bot.channel.guild.text_channels.append(other)
+    return other
+
+
+def run_test(bot, arguments):
+    return run(bot, command_bot.ScheduleMessageTestCommandBot, arguments)
+
+
+def test_tests_in_the_stored_channel_without_touching_the_message(dao):
+    add(dao, minutes=60, files=[b'123'])
+    before = dict(dao.table.rows)
+    bot = make_bot()
+
+    replies = run_test(bot, ' abc123 -f')
+
+    assert bot.channel.send.await_args.args == ('olá @everyone',)
+    assert bot.channel.send.await_args.kwargs['files'][0].fp.read() == b'123'
+    mentions = bot.channel.send.await_args.kwargs['allowed_mentions']
+    assert (mentions.everyone, mentions.users, mentions.roles) == (False, False, False)
+    assert 'Teste enviado para <#10>' in replies[-1]
+    assert dao.table.rows == before
+
+
+@pytest.mark.parametrize('reference', ['#testes', '11', '<#11>'])
+def test_tests_in_the_given_channel_only(dao, reference):
+    add(dao, minutes=60)
+    before = dict(dao.table.rows)
+    bot = make_bot()
+    other = add_test_channel(bot)
+    bot.channel.guild.get_channel_or_thread = lambda i: {10: bot.channel, 11: other}.get(i)
+
+    replies = run_test(bot, f' abc123 {reference}')
+
+    other.send.assert_awaited_once()
+    bot.channel.send.assert_not_awaited()
+    assert 'Teste enviado para <#11>' in replies[-1] and 'em <#10>' in replies[-1]
+    assert dao.table.rows == before
+    assert dao.get('abc123').channel_id == 10
+
+
+@pytest.mark.parametrize('arguments, error', [
+    ('', 'Sintaxe: `/schedule-msg-test <schedule-msg-id> [canal] [-f]`'),
+    (' nada', 'não encontrada'),
+    (' abc123 #nada', 'Canal não encontrado'),
+])
+def test_rejects_a_wrong_test(dao, arguments, error):
+    add(dao, minutes=60)
+    bot = make_bot()
+
+    assert error in run_test(bot, arguments)[-1]
+    bot.channel.send.assert_not_awaited()
+
+
+@pytest.mark.parametrize('arguments, command', [
+    (' abc123', '/schedule-msg-test abc123 -f'),
+    (' abc123 #geral', '/schedule-msg-test abc123 #geral -f'),
+    (' abc123 10', '/schedule-msg-test abc123 10 -f'),
+])
+def test_the_scheduled_channel_needs_a_confirmation(dao, arguments, command):
+    add(dao, minutes=60)
+    bot = make_bot()
+
+    reply = run_test(bot, arguments)[-1]
+
+    bot.channel.send.assert_not_awaited()
+    assert 'o teste não foi enviado' in reply and f'`{command}`' in reply
+
+
+@pytest.mark.parametrize('arguments', [' abc123 -f', ' abc123 #geral -f', ' abc123 <#10> -F'])
+def test_force_confirms_the_scheduled_channel(dao, arguments):
+    add(dao, minutes=60)
+    bot = make_bot()
+
+    run_test(bot, arguments)
+
+    bot.channel.send.assert_awaited_once()
+    assert dao.get('abc123') is not None
+
+
+def test_a_test_needs_the_permissions_of_the_real_delivery(dao):
+    add(dao, minutes=60)
+    bot = make_bot()
+    bot.channel.permissions_for.return_value = discord.Permissions.none()
+
+    assert 'não tem as permissões' in run_test(bot, ' abc123 -f')[-1]
+    bot.channel.send.assert_not_awaited()
+
+
+def test_a_failed_test_keeps_the_message(dao):
+    add(dao, minutes=60)
+    bot = make_bot()
+    bot.channel.send.side_effect = RuntimeError('boom')
+
+    assert 'Não foi possível enviar o teste' in run_test(bot, ' abc123 -f')[-1]
+    assert dao.get('abc123') is not None
+
+
+def test_non_admin_cannot_test(dao):
+    add(dao, minutes=60)
+    bot = make_bot(admin=False)
+
+    assert run_test(bot, ' abc123') == []
+    bot.channel.send.assert_not_awaited()
