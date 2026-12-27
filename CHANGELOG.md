@@ -1,3 +1,10 @@
+## [1.28.1](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.28.0...v1.28.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **admin:** stop add-role when the permission is missing ([54593bf](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/54593bfe287ba0bd1a0c1c565308f6c176ea3baa))
+
 # [1.28.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.27.0...v1.28.0) (2026-12-27)
 
 
