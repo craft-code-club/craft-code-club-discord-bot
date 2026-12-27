@@ -44,7 +44,7 @@ jobs:
         python-version: ${{ env.PYTHON_VERSION }}
 
     - name: "Install dependencies"
-      run: 'pip install --only-binary :all: -r requirements-dev.txt'
+      run: 'pip install --require-hashes --only-binary :all: -r requirements-dev.lock'
 
     - name: "Run tests"
       run: python -m pytest --cov=src --cov-report=xml:Cobertura.xml --junitxml=${{ env.COVERAGE_REPORT_DIRECTORY }}/test-results.xml
