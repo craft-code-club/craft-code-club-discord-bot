@@ -67,10 +67,10 @@ class AddRoleCommandBot(commands.Cog):
                     await member.add_roles(role, reason=f'Requested by admin {ctx.author.name}')
                     assigned += 1
                     logger.info(f'[BOT][COMMAND][ADD-ROLE] Added role "{role.name}" to "{member.name}" in guild "{guild.name}"')
-                except discord.Forbidden:
+                except discord.Forbidden as ex:
                     # The permission depends on the role, not on the member: every other attempt would fail too.
                     forbidden = True
-                    logger.warning(f'[BOT][COMMAND][ADD-ROLE] Missing permissions to add role "{role.name}" to "{member.name}" in guild "{guild.name}". Stopping')
+                    logger.warning(f'[BOT][COMMAND][ADD-ROLE] Missing permissions to add role "{role.name}" to "{member.name}" in guild "{guild.name}" (code {ex.code}: {ex.text}). Stopping')
                     break
                 except Exception:
                     failed += 1

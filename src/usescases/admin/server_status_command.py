@@ -45,8 +45,8 @@ class ServerStatusCommandBot(commands.Cog):
                 for role in m.roles:
                     if role != guild.default_role:
                         role_counts[role.id] = role_counts.get(role.id, 0) + 1
-        except discord.Forbidden:
-            logger.warning(f'[BOT][COMMAND][STATUS] Missing permissions to fetch members in guild "{guild.name}"')
+        except discord.Forbidden as ex:
+            logger.warning(f'[BOT][COMMAND][STATUS] Missing permissions to fetch members in guild "{guild.name}" (code {ex.code}: {ex.text})')
             computed_at = datetime.now(timezone.utc)
             timestamp_str = computed_at.strftime('%Y-%m-%d %H:%M:%S UTC')
             return '\n'.join([
