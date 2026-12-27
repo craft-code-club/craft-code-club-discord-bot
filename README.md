@@ -7,7 +7,7 @@ A Discord bot for the Craft & Code Club community with automated features and in
 - **Welcome Messages**: Greets new members with a direct message, and optionally with a public message and a private admin notice
 - **Rules and Help**: `/rules` sends the server rules and `/help` lists the commands available to the user
 - **Community Events**: Keeps Discord scheduled events in sync with the events published on [craftcodeclub.io](https://craftcodeclub.io) and posts reminders (1 week, 3 days, 1 day and 1 hour before)
-- **Admin Commands**: DM-only commands for server administrators (bot info and version, server status, add roles, send messages to channels, list events, add session and recording links)
+- **Admin Commands**: DM-only commands for server administrators (bot info and version, server status, add roles, send or schedule messages to channels, list events, add session and recording links)
 - **Channel Logs**: Optionally forwards warnings and errors to a Discord channel
 
 ## Commands
@@ -21,6 +21,8 @@ Commands use the `/` prefix (or a mention of the bot). Send `/help` to the bot t
 | `/info`, `/version`, `/server-status` | administrators | DM |
 | `/add-role` | administrators | DM |
 | `/send-msg <channel> <message>` | administrators | DM |
+| `/schedule-msg <yyyy-MM-dd HH:mm> <channel> <message>` (UTC) | administrators | DM |
+| `/schedule-msg-list`, `/schedule-msg-details <id>`, `/schedule-msg-delete <id>` | administrators | DM |
 | `/events`, `/event <eventId>` | administrators | DM |
 | `/event-reminders [eventId]`, `/event-notify <eventId>` | administrators | DM |
 | `/event-add-session-link`, `/event-add-recording-link` | administrators | DM |
@@ -46,9 +48,10 @@ cp .env.example .env
 |---|---|---|
 | `DISCORD_API_TOKEN` | yes | Bot token from the Discord Developer Portal |
 | `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY` | no | Application identifiers used by the deployment |
-| `AZURE_STORAGE_CONNECTION_STRING` | for events | Azure Table Storage connection string (Azurite locally) |
+| `AZURE_STORAGE_CONNECTION_STRING` | for events and scheduled messages | Azure Table Storage connection string (Azurite locally) |
 | `COMMUNITY_EVENTS_CHANNEL_ID` | for events | Channel where event reminders are posted and whose server hosts the scheduled events |
-| `LOGS_CHANNEL_ID` | no | Channel that receives WARNING and above logs and event-created notices |
+| `LOGS_CHANNEL_ID` | no | Channel that receives WARNING and above logs, event-created notices and missed scheduled messages |
+| `SCHEDULE_MSG_MAX_DELAY_MINUTES` | no | How late a scheduled message may still be sent (default `10`) |
 | `SAY_HI_CHANNEL` | no | Channel mentioned inside the welcome text |
 | `WELCOME_MESSAGE_ENABLED`, `WELCOME_CHANNEL_ID` | no | Enable the public welcome message (default `false`) and where to post it |
 | `ADMIN_JOIN_NOTIFICATION_ENABLED`, `ADMIN_JOIN_NOTIFICATION_CHANNEL_ID` | no | Enable a private admin notice when someone joins (default `false`) and where to post it |
