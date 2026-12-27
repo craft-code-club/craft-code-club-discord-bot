@@ -1,3 +1,11 @@
+# [1.32.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.31.0...v1.32.0) (2026-12-27)
+
+
+### Features
+
+* **members:** separate the join date with the same arrow as the names ([a27cf8c](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/a27cf8c826b0a95c3bfe9f2be20f52f14dad711e))
+* **members:** show when each member joined the server ([9f1e68e](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/9f1e68e5796edecf60eca0ebdd3bc0cff826a813))
+
 # [1.31.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.30.0...v1.31.0) (2026-12-27)
 
 
