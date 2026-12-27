@@ -43,9 +43,6 @@ class AddRoleCommandBot(commands.Cog):
                         f'({len(members)} utilizador(es), limite {max_members})'
                     )
                     continue
-                await ctx.author.send(
-                    f'⏳ {guild.name}: a adicionar role "{role.name}" a {len(members)} utilizador(es)...'
-                )
             else:
                 members = find_members(guild, user)
 
@@ -54,10 +51,18 @@ class AddRoleCommandBot(commands.Cog):
                 summary.append(f'❌ {guild.name}: utilizador "{user}" não encontrado')
                 continue
 
+            missing_role = [m for m in members if role not in m.roles]
+            already = len(members) - len(missing_role)
+            already_note = f' ({already} já tinha(m) o role)' if already else ''
+            if user.lower() == '@all' and missing_role:
+                await ctx.author.send(
+                    f'⏳ {guild.name}: a adicionar role "{role.name}" a {len(missing_role)} utilizador(es)...'
+                )
+
             assigned = 0
             failed = 0
             forbidden = False
-            for member in members:
+            for member in missing_role:
                 try:
                     await member.add_roles(role, reason=f'Requested by admin {ctx.author.name}')
                     assigned += 1
@@ -74,14 +79,15 @@ class AddRoleCommandBot(commands.Cog):
             if forbidden:
                 summary.append(
                     f'❌ {guild.name}: sem permissões para adicionar o role "{role.name}". Operação interrompida '
-                    f'({assigned} de {len(members)} utilizador(es) com o role adicionado). Confirma que o bot tem '
-                    f'"Manage Roles" e que o role do bot está acima de "{role.name}".')
+                    f'({assigned} de {len(missing_role)} utilizador(es) com o role adicionado){already_note}. '
+                    f'Confirma que o bot tem "Manage Roles" e que o role do bot está acima de "{role.name}".')
                 continue
 
             line = f'✅ {guild.name}: role "{role.name}" adicionado a {assigned} utilizador(es)'
             if failed:
                 line += f' ({failed} falha(s) - verifica as permissões do bot)'
+            line += already_note
             summary.append(line)
-            logger.info(f'[BOT][COMMAND][ADD-ROLE] Added role "{role.name}" to {assigned} member(s) in guild "{guild.name}" ({failed} failures)')
+            logger.info(f'[BOT][COMMAND][ADD-ROLE] Added role "{role.name}" to {assigned} member(s) in guild "{guild.name}" ({failed} failures, {already} already had it)')
 
         await ctx.author.send('\n'.join(summary))
