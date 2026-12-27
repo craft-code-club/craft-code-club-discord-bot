@@ -45,6 +45,20 @@
 
 
 
+## Two-factor authentication of the bot owner
+
+If the server requires 2FA for moderation (`Server Settings` → `Safety Setup`), the Discord account that
+**owns the bot application** (for a team application, check the team owner) must have 2FA active. Without it
+the bot's moderation actions, such as `/add-role`, fail even with the right permissions and role order. We
+saw it as `50001 (Missing Access)`.
+
+1. Sign in to Discord with the account that owns the application
+2. Go to `User Settings` → `Account` → `Multi-Factor Authentication` and click on `Set up`
+3. Save the recovery codes where the team can reach them, never in the repository or in Discord
+
+`/bot-permissions-diagnostic` cannot check the owner's 2FA, so it can report that the bot is able to assign
+a role while this is still missing.
+
 ## Update Bot Permissions
 
    1. Go to the `OAuth2`;
