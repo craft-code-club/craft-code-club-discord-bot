@@ -24,7 +24,7 @@ Setup guides are in [`docs/`](docs) and infrastructure notes in [`infra/README.m
 - `/rules` and `/help` (the list is built from each command's `help=` and `extras=`).
 - Admin commands, DM-only and restricted to server administrators: `/info`, `/version`,
   `/server-status`, `/add-role`, `/bot-permissions-diagnostic`, `/role-members`, `/send-msg`, `/schedule-msg`, `/schedule-msg-list`, `/schedule-msg-details`,
-  `/schedule-msg-delete`, `/events`, `/event`, `/event-reminders`,
+  `/schedule-msg-delete`, `/schedule-msg-test`, `/events`, `/event`, `/event-reminders`,
   `/event-notify`, `/event-add-session-link`, `/event-add-recording-link`.
 - Community events: every 3 hours fetch the future events from the website, create or replace the
   Discord scheduled event, and persist them; every 15 minutes post a reminder
