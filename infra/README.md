@@ -5,7 +5,7 @@ Infrastructure-as-code for the Discord bot, written in **Pulumi (JavaScript)**. 
 
 - **Resource group** `rg-craft-code-club`
 - **Log Analytics workspace** (Container Apps logs)
-- **Storage account** `sttc3discordbotdiscordbo` (Standard_LRS, StorageV2) + `CommunityEvents` table
+- **Storage account** `sttc3discordbotdiscordbo` (Standard_LRS, StorageV2) + `CommunityEvents` and `ScheduledMessages` tables
 - **Container Apps managed environment** `cae-c3-discord-bot-discord-bot` (Consumption)
 - **Container App** `ca-c3-discord-bot-discord-bot` — the bot (public Docker Hub image, no ingress, 1 replica)
 
@@ -62,7 +62,7 @@ Nothing sensitive is written to any file: `index.js` reads every value (secret o
 environment variables (secrets wrapped as Pulumi secrets), so no `Pulumi.<stack>.yaml` exists.
 - **CI:** [`infra.yml`](../.github/workflows/infra.yml) injects them into the `pulumi up` step from
   **GitHub `vars`** (non-secret config: `PROJECT_NAME`, `LOCATION`,
-  `RESOURCE_GROUP_NAME`, `IMAGE`, `LOG_LEVEL`, `COMMUNITY_EVENTS_CHANNEL_ID`,
+  `RESOURCE_GROUP_NAME`, `IMAGE`, `LOG_LEVEL`, `SCHEDULE_MSG_MAX_DELAY_MINUTES` (optional, default `10`), `COMMUNITY_EVENTS_CHANNEL_ID`,
   `SAY_HI_CHANNEL`, `LOGS_CHANNEL_ID`; `ENVIRONMENT` is optional and defaults to the Pulumi stack name) and **GitHub secrets** (on the `PROD` environment, all
   required): `DISCORD_API_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`.
 - **Local:** `export` them before `pulumi up` (as above).
