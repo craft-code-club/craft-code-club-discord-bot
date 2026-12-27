@@ -87,8 +87,13 @@ class DiscordBot(commands.Bot):
             #await context.send('Command not found.')
             logging.debug
         else:
-            logging.error(f'[BOT][GLOBAL] {type(error)}')
-            raise error
+            # An error raised inside a command arrives wrapped: the original one says what happened.
+            original = getattr(error, 'original', error)
+            command = context.command.qualified_name if context.command else 'unknown'
+            logging.error(
+                f'[BOT][GLOBAL] Command "{command}" invoked by "{context.author.name}" failed: '
+                f'{type(original).__name__}: {original}',
+                exc_info=original)
 
 
 def run_discord_bot():
