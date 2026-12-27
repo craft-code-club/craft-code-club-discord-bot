@@ -162,6 +162,8 @@ Releases are automated with semantic-release on every push to `main`
 - Infrastructure changes in `infra/` are applied manually with the `Infra` workflow, not by a release.
 - Dependabot keeps `requirements.txt`, the `Dockerfile` and GitHub Actions up to date,
   using the `build` prefix. Pin Python dependencies with `==`.
+- CI installs from `requirements-dev.lock` (hashes). Regenerate it, with the command in its header,
+  whenever `requirements.txt` or `requirements-dev.txt` changes, Dependabot pull requests included.
 
 ## Boundaries
 
