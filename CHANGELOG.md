@@ -1,3 +1,11 @@
+# [1.28.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.27.0...v1.28.0) (2026-12-27)
+
+
+### Features
+
+* **admin:** add scheduled messages ([43702e8](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/43702e883c41ae69ad777dd190fd888ae5274c81))
+* **admin:** add send-msg command ([2b0c978](https://github.com/craft-code-club/craft-code-club-discord-bot/commit/2b0c9787900b1bab7a40685d3bcc79e810c83006))
+
 # [1.27.0](https://github.com/craft-code-club/craft-code-club-discord-bot/compare/v1.26.0...v1.27.0) (2026-12-02)
 
 
