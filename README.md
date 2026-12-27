@@ -25,6 +25,7 @@ Commands use the `/` prefix (or a mention of the bot). Send `/help` to the bot t
 | `/send-msg <channel> <message>` | administrators | DM |
 | `/schedule-msg <yyyy-MM-dd HH:mm> <channel> <message>` (UTC) | administrators | DM |
 | `/schedule-msg-list`, `/schedule-msg-details <id>`, `/schedule-msg-delete <id>` | administrators | DM |
+| `/schedule-msg-test <id> [channel] [-f]` | administrators | DM |
 | `/events`, `/event <eventId>` | administrators | DM |
 | `/event-reminders [eventId]`, `/event-notify <eventId>` | administrators | DM |
 | `/event-add-session-link`, `/event-add-recording-link` | administrators | DM |

@@ -8,6 +8,8 @@ import discord
 from discord.ext import commands
 
 from usescases.admin._helpers import admin_guilds, send_chunked
+from usescases.community_events.channel import get_or_fetch_channel
+from usescases.scheduled_messages.delivery import post_scheduled_message
 from usescases.scheduled_messages.scheduled_message import (
     MAX_ATTACHMENTS_SIZE, SENDING, ScheduledFile, ScheduledMessage, parse_schedule)
 from usescases.scheduled_messages.scheduled_messages_dao import get_scheduled_messages_dao
@@ -17,6 +19,9 @@ from utils.channel_messages import (
 logger = logging.getLogger(__name__)
 
 PREVIEW_LENGTH = 20
+# Confirms a test in the channel the message is scheduled for.
+FORCE_FLAG = '-f'
+TEST_USAGE = f'<schedule-msg-id> [canal] [{FORCE_FLAG}]'
 USAGE = (
     '❌ Uso incorreto. Sintaxe: `/schedule-msg <yyyy-MM-dd HH:mm> <canal> <mensagem>`\n'
     'A data e hora são em UTC. O `<canal>` é o id do canal ou `#nome`.'
@@ -28,6 +33,7 @@ async def setup(bot):
     await bot.add_cog(ScheduleMessageListCommandBot(bot))
     await bot.add_cog(ScheduleMessageDetailsCommandBot(bot))
     await bot.add_cog(ScheduleMessageDeleteCommandBot(bot))
+    await bot.add_cog(ScheduleMessageTestCommandBot(bot))
 
 
 class _ScheduleCog(commands.Cog):
@@ -53,7 +59,7 @@ class _ScheduleCog(commands.Cog):
 
         return guilds, dao
 
-    async def find_message(self, ctx, command_name, message_id):
+    async def find_message(self, ctx, command_name, message_id, usage='<schedule-msg-id>'):
         """Returns (message, DAO) for a message of a server the author administers, or None."""
         opened = await self.open(ctx, command_name)
         if opened is None:
@@ -61,7 +67,7 @@ class _ScheduleCog(commands.Cog):
         guilds, dao = opened
 
         if not message_id:
-            await self.reply(ctx, f'❌ Uso incorreto. Sintaxe: `/{command_name.lower()} <schedule-msg-id>`')
+            await self.reply(ctx, f'❌ Uso incorreto. Sintaxe: `/{command_name.lower()} {usage}`')
             return None
 
         message = None
@@ -240,3 +246,71 @@ class ScheduleMessageDeleteCommandBot(_ScheduleCog):
 
         logger.info(f'[BOT][COMMAND][SCHEDULE-MSG-DELETE] Admin "{ctx.author.name}" deleted scheduled message "{message.id}"')
         await self.reply(ctx, f'✅ Mensagem agendada `{message.id}` apagada.')
+
+
+class ScheduleMessageTestCommandBot(_ScheduleCog):
+    @commands.command(name='schedule-msg-test', help='Envia já uma mensagem agendada, para testar (apenas administradores, via DM)', extras={'admin': True, 'scope': 'DM', 'usage': '<schedule-msg-id> [canal] [-f]', 'notes': 'Não altera o agendamento nem notifica menções. `-f` confirma o envio no canal agendado.'})
+    @commands.dm_only()
+    async def schedule_msg_test(self, ctx, message_id: str = '', *, arguments: str = ''):
+        """Only reads the storage: the message stays scheduled, for its own channel."""
+        found = await self.find_message(ctx, 'SCHEDULE-MSG-TEST', message_id, TEST_USAGE)
+        if found is None:
+            return
+        message, dao = found
+
+        words = arguments.split()
+        force = bool(words) and words[-1].lower() == FORCE_FLAG
+        reference = ' '.join(words[:-1] if force else words)
+
+        channel = await self.__channel(ctx, message, reference)
+        if channel is None:
+            return
+
+        error = validate_message(channel, message.content, message.files)
+        if error:
+            await self.reply(ctx, f'❌ {error}')
+            return
+
+        # There the members would read it before its time.
+        if channel.id == message.channel_id and not force:
+            command = ' '.join(filter(None, ['/schedule-msg-test', message.id, reference, FORCE_FLAG]))
+            await self.reply(
+                ctx,
+                f'⚠️ <#{channel.id}> é o canal onde a mensagem está agendada: o teste não foi enviado. '
+                f'Para enviar mesmo assim: `{command}`')
+            return
+
+        try:
+            # Nobody is notified: a test must not ping the server.
+            await post_scheduled_message(channel, dao, message, discord.AllowedMentions.none())
+        except Exception:
+            logger.exception(f'[BOT][COMMAND][SCHEDULE-MSG-TEST] Failed to send "{message.id}" to channel {channel.id}')
+            await self.reply(ctx, '❌ Não foi possível enviar o teste para o canal.')
+            return
+
+        logger.info(
+            f'[BOT][COMMAND][SCHEDULE-MSG-TEST] Admin "{ctx.author.name}" tested message "{message.id}" '
+            f'in channel {channel.id}')
+        await self.reply(
+            ctx,
+            f'✅ Teste enviado para <#{channel.id}>, sem notificar as menções. '
+            f'A mensagem continua agendada para {message.formatted_send_at()} em <#{message.channel_id}>.')
+
+    async def __channel(self, ctx, message, reference):
+        """The channel given for the test, or else the stored one. Replies and returns None when there is none."""
+        if not reference:
+            try:
+                return await get_or_fetch_channel(self.bot, message.channel_id)
+            except Exception:
+                logger.exception(f'[BOT][COMMAND][SCHEDULE-MSG-TEST] Could not open channel {message.channel_id}')
+                await self.reply(ctx, f'❌ Não foi possível abrir o canal agendado (`{message.channel_id}`).')
+                return None
+
+        channels = find_channels(admin_guilds(self.bot, ctx.author.id), reference)
+        if not channels:
+            await self.reply(ctx, f'❌ Canal não encontrado: `{reference}`.')
+            return None
+        if len(channels) > 1:
+            await self.reply(ctx, duplicate_channels_message(channels))
+            return None
+        return channels[0]

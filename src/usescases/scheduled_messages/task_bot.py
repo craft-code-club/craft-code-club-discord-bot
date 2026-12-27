@@ -1,5 +1,4 @@
 import asyncio
-import io
 import logging
 import os
 from datetime import datetime, timedelta, timezone
@@ -8,6 +7,7 @@ import discord
 from discord.ext import commands, tasks
 
 from usescases.community_events.channel import parse_channel_id, get_or_fetch_channel
+from usescases.scheduled_messages.delivery import post_scheduled_message
 from usescases.scheduled_messages.scheduled_message import SENDING, ScheduledMessage
 from usescases.scheduled_messages.scheduled_messages_dao import get_scheduled_messages_dao
 from utils.channel_messages import message_mentions, validate_message
@@ -93,12 +93,7 @@ class ScheduledMessagesTaskBot(commands.Cog):
                 await self.__fail(dao, message, error)
                 return
 
-            contents = await asyncio.to_thread(dao.get_files, message) if message.files else []
-            files = [
-                discord.File(io.BytesIO(content), filename=info.filename, spoiler=info.spoiler, description=info.description)
-                for info, content in zip(message.files, contents)
-            ]
-            await channel.send(message.content or None, files=files, allowed_mentions=message_mentions())
+            await post_scheduled_message(channel, dao, message, message_mentions())
         except Exception:
             logger.exception(f'[BOT][TASK][SCHEDULED MESSAGES] Failed to send message "{message.id}"')
             await self.__fail(dao, message, 'Não foi possível enviar a mensagem para o canal.')
