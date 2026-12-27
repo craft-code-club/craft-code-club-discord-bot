@@ -1,0 +1,66 @@
+name: 'SonarCloud'
+
+# Automatic Analysis must stay off in SonarCloud, otherwise this scan is rejected.
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches:
+      - main
+
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+
+env:
+  SONAR_ORGANIZATION: 'craft-code-club'
+  SONAR_PROJECT_KEY: 'craft-code-club_craft-code-club-discord-bot'
+  SONAR_SOURCES: '.' # The whole repository
+  SONAR_SOURCE_ENCODING: 'UTF-8'
+  SONAR_PYTHON_VERSION: '3.14' # Newest version SonarCloud lists as supported (the bot runs on 3.15)
+
+
+jobs:
+
+  sonar-scanner:
+    name: "Sonar Scanner"
+    # Pull requests from forks don't get the SONAR_TOKEN secret. Dependabot reads it from
+    # the Dependabot secrets, so it must be added there too.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+    - name: "Checkout"
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0 # Shallow clones should be disabled for a better relevancy of analysis
+        persist-credentials: false
+
+    - name: "SonarCloud Scan"
+      uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      with:
+        # There are no tests yet: when they exist, add sonar.tests, sonar.exclusions
+        # and sonar.python.coverage.reportPaths.
+        args: >
+          -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
+          -Dsonar.sources=${{ env.SONAR_SOURCES }}
+          -Dsonar.sourceEncoding=${{ env.SONAR_SOURCE_ENCODING }}
+          -Dsonar.python.version=${{ env.SONAR_PYTHON_VERSION }}
