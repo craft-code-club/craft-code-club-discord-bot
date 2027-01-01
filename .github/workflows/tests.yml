@@ -30,9 +30,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      issues: read
       checks: write
-      pull-requests: write
 
     steps:
     - name: "Checkout"
@@ -56,28 +54,6 @@ jobs:
         path: ${{ github.workspace }}/Cobertura.xml
         if-no-files-found: error
 
-    - name: "Publish code coverage report"
-      uses: irongut/CodeCoverageSummary@51cc3a756ddcd398d447c044c02cb6aa83fdae95
-      with:
-        filename: "Cobertura.xml"
-        badge: true
-        fail_below_min: false # just informative for now
-        format: markdown
-        hide_branch_rate: false
-        hide_complexity: false
-        indicators: true
-        output: both
-        thresholds: "10 30"
-
-    - name: "Add Coverage in PR Comment"
-      uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe
-      if: github.event_name == 'pull_request'
-      with:
-        header: coverage-report
-        hide_and_recreate: true
-        hide_classify: "OUTDATED"
-        path: code-coverage-results.md
-
     - name: "Upload Test Results"
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
@@ -85,17 +61,31 @@ jobs:
         path: ${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/**/*
         if-no-files-found: error
 
-    - name: "Publish Test Results"
-      uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525
-      if: always()
-      with:
-        name: "Test Results"
-        path: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/**/*.xml"
-        reporter: java-junit
+    # The same results are published twice, because each run of dorny/test-reporter writes to one
+    # place only, chosen by "use-actions-summary":
+    #   false -> a check run on the commit, listed in the pull request
+    #   true  -> the summary page of the workflow run (the default of the action)
+    # "success() || failure()" publishes passed and failed tests, but skips cancelled runs.
+    # The path only matches the JUnit file that pytest writes (test-results.xml), not the coverage XML.
 
-    - name: "Publish Test Summary"
-      uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f
-      if: always()
+    - name: "Test Report as check"
+      uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+      if: success() || failure()
       with:
-        check_name: "Test Summary"
-        files: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/**/*.xml"
+        name: "Test Summary" # Required by the rules of the main branch: renaming it blocks every pull request
+        path: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/*.xml"
+        reporter: java-junit
+        list-tests: 'all'
+        fail-on-empty: 'true' # Without results no check is created, so fail with a visible error
+        use-actions-summary: 'false' # Creates the check
+
+    - name: "Test Report in the run summary"
+      uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+      if: success() || failure()
+      with:
+        name: "Test Summary" # Title of the report, no check is created
+        path: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/*.xml"
+        reporter: java-junit
+        list-tests: 'failed' # Keeps the page short, the check lists every test
+        fail-on-error: 'false' # The first step already fails when a test fails
+        fail-on-empty: 'false' # The first step already fails when there are no results
