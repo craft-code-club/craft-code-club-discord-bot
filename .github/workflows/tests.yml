@@ -86,6 +86,6 @@ jobs:
         name: "Test Summary" # Title of the report, no check is created
         path: "${{ github.workspace }}/${{ env.COVERAGE_REPORT_DIRECTORY }}/*.xml"
         reporter: java-junit
-        list-tests: 'failed' # Keeps the page short, the check lists every test
+        list-tests: 'all'
         fail-on-error: 'false' # The first step already fails when a test fails
         fail-on-empty: 'false' # The first step already fails when there are no results
